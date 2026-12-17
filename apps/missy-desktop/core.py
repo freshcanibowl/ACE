@@ -268,8 +268,19 @@ def safe_menu_list(conn):
 def weekly_ring(conn):
     """Days-with-logs out of the last 7 (device-local dates). Proxy metric for the
     POC — labeled demo scope in the UI. Non-punitive framing: no failure states."""
-    rows=conn.execute('SELECT DISTINCT substr(confirmed_at,1,10) AS day FROM observations').fetchall()
-    logged={r['day'] for r in rows}
+    # confirmed_at is a UTC ISO timestamp; bucket by the device-local date so a
+    # log made after local midnight (e.g. 00:00-08:00 in UTC+8) counts as today
+    # instead of vanishing into the UTC "yesterday" bucket.
+    rows=conn.execute('SELECT confirmed_at FROM observations').fetchall()
+    logged=set()
+    for r in rows:
+        try:
+            dt=datetime.datetime.fromisoformat(r['confirmed_at'])
+            if dt.tzinfo is None:
+                dt=dt.replace(tzinfo=datetime.timezone.utc)
+            logged.add(dt.astimezone().date().isoformat())
+        except ValueError:
+            logged.add(str(r['confirmed_at'])[:10])
     today=datetime.datetime.now().date()
     days=[(today-datetime.timedelta(days=i)).isoformat() for i in range(7)]
     hit=sum(1 for d in days if d in logged)
