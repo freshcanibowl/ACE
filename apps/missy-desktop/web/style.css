@@ -275,3 +275,24 @@ body.sos-open{overflow:hidden}
 .camera-btn:hover{background:var(--pair-sage-700)}
 .camera-copy strong{font-size:16.5px}
 .camera-copy p{margin:4px 0 0}
+
+/* ═══ Design pass (frontend-design skill): one memorable thing, the rest quiet.
+   The memorable thing = Missy herself. Avatars carry presence; decoration cut. ══ */
+
+/* hero: avatar-with-status replaces the meta eyebrow. Subject first. */
+.hero-avatar-row{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.hero-avatar{width:56px;height:56px;border-radius:50%;object-fit:cover;
+  box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--pair-missy-peach)}
+.hero-status{display:inline-flex;align-items:center;gap:8px;font-size:14.5px;font-weight:650;
+  color:var(--pair-sage-700);background:var(--pair-sage-100);border:1px solid var(--pair-sage-200);
+  border-radius:99px;padding:6px 14px}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--pair-sage-500);flex-shrink:0}
+body.is-offline .hero-status{color:#8A5133;background:#FAF0E9;border-color:#E5BFA5}
+body.is-offline .status-dot{background:var(--pair-watch-500)}
+
+/* card hierarchy: the fluid card is THE card; others recede */
+main > .card{background:var(--surface)}
+.card-title{color:var(--ink-3)}
+
+/* popup halo removed (scattered motion) — presence through the avatar only */
+.missy-popup-halo{display:none}

@@ -4,7 +4,14 @@ async function api(path,data){const opts=data===undefined?{}:{method:'POST',head
 function showError(id,e){$(id).textContent='Not completed: '+e.message;$(id).className='error';}
 async function refresh(){try{const r=await api('/api/status');const s=r.summary;$('recorded').textContent=s.recorded_ml;$('remaining').textContent=s.above_record_target_ml?`Above synthetic record target by ${s.above_record_target_ml} mL (not a diagnosis).`:`Remaining to synthetic recording target: ${s.remaining_record_target_ml} mL (demo only).`;$('bar').style.width=Math.min(100,100*s.recorded_ml/s.target_ml)+'%';renderReminders(r.reminders);}catch(e){showError('remaining',e);}}
 function renderReminders(items){const box=$('reminder-list');box.replaceChildren();for(const item of items){const p=document.createElement('p');const due=new Date(item.due_at);p.textContent=(item.acknowledged?'✓ ':'⏰ ')+item.title+' · '+due.toLocaleTimeString();if(!item.acknowledged&&due<=new Date()){p.className='good';p.textContent='🔔 Reminder: '+item.title+' (local browser notification)';const btn=document.createElement('button');btn.className='secondary';btn.textContent='Acknowledge';btn.onclick=async()=>{try{await api('/api/ack',{id:item.id});await refresh();}catch(e){showError('reminder-list',e);}};p.append(' ',btn);}box.appendChild(p);}}
-$('network').textContent=navigator.onLine?'Device reports online':'Device reports offline';window.addEventListener('offline',()=>{$('network').textContent='Device reports offline';});window.addEventListener('online',()=>{$('network').textContent='Device reports online';});
+function setNetUI(){const off=!navigator.onLine;
+  document.body.classList.toggle('is-offline',off);
+  $('network').textContent=off?'Device reports offline':'Device reports online';
+  const h=document.getElementById('hero-net-text');
+  if(h)h.textContent=off?'Offline — everything still works':'On this device, ready';}
+setNetUI();
+window.addEventListener('offline',setNetUI);
+window.addEventListener('online',setNetUI);
 $('parse').onclick=async()=>{pending=null;$('pending').hidden=true;$('parse-result').textContent='Loading local QVAC model and interpreting…';$('parse-result').className='';try{const r=await api('/api/parse',{text:$('phrase').value});pending=r.pending;$('parse-result').textContent=`Local QVAC ${r.proof.model} · ${r.proof.latency_ms} ms · confirmation required`;$('parse-result').className='good';$('pending-text').textContent=`Confirm recording ${pending.volume_ml} mL? Original: ${pending.source}`;$('pending').hidden=false;}catch(e){showError('parse-result',e);}};
 $('confirm').onclick=async()=>{if(!pending)return;try{await api('/api/confirm',pending);pending=null;$('pending').hidden=true;$('parse-result').textContent='Saved locally after your confirmation.';await refresh();}catch(e){showError('parse-result',e);}};
 $('cancel').onclick=()=>{pending=null;$('pending').hidden=true;};
@@ -155,7 +162,7 @@ function dishCard(d){const L=LIGHT[d.traffic_light];const wrap=document.createEl
   const name=document.createElement('strong');name.textContent=d.name[lang()]||d.name.en;
   const badge=document.createElement('span');badge.className='eatout-badge '+L.cls;badge.textContent=L.lab[lang()];
   head.append(name,badge);wrap.append(head);
-  d.swaps.forEach(s=>{const p=document.createElement('p');p.className='eatout-swap';p.textContent='→ '+s;wrap.append(p);});
+  d.swaps.forEach(s=>{const p=document.createElement('p');p.className='eatout-swap';p.textContent=s;wrap.append(p);});
   if(window.__missyTags&&window.__missyTags.includes('KIDNEY')&&d.renal_cautions&&d.renal_cautions.length){
     d.renal_cautions.forEach(rc=>{const p=document.createElement('p');p.className='eatout-renal';
       p.textContent='🛡️ '+rc;wrap.append(p);});}
